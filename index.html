@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fiber-Reinforced Composite Simulator | Nalin M</title>
+  <meta name="description" content="An interactive scientific simulation dashboard for fiber-reinforced composite materials. Select fiber type, matrix, and volume fraction to visualize tensile strength, density, and cost in real time." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Dark Mode Toggle -->
+  <button id="dark-mode-toggle" class="theme-toggle" title="Toggle dark/light mode" aria-label="Toggle dark mode">
+    <span class="theme-icon" id="theme-icon">🌙</span>
+  </button>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-logo">
+        <div class="logo-icon">⬡</div>
+        <div class="header-text">
+          <h1 class="app-title">Fiber-Reinforced Composite Simulator</h1>
+          <p class="app-subtitle">Real-time material property analysis · Built by Nalin M</p>
+        </div>
+      </div>
+      <div class="header-badge">
+        <span class="badge-dot"></span>
+        <span>Live Simulation</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+
+    <!-- ========== CONTROL PANEL ========== -->
+    <section class="section-title-row">
+      <h2 class="section-label">Configuration</h2>
+      <button id="reset-btn" class="reset-btn" title="Reset all inputs to default" aria-label="Reset configuration">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        Reset
+      </button>
+    </section>
+
+    <div class="controls-grid">
+
+      <!-- Fiber Type Card -->
+      <div class="card control-card" id="fiber-card">
+        <div class="card-header">
+          <span class="card-icon">🧵</span>
+          <span class="card-title">Fiber Type</span>
+          <div class="tooltip-wrapper">
+            <button class="info-btn" aria-label="Info about fiber types">?</button>
+            <div class="tooltip-box">
+              <strong>Fiber Types:</strong>
+              <ul>
+                <li><b>Glass Fiber</b> - Best cost-value; isotropic; medium strength &amp; weight.</li>
+                <li><b>Carbon Fiber</b> - Exceptional strength-to-weight; higher cost.</li>
+                <li><b>Aramid Fiber</b> - Excellent impact resistance; ultra-light; moderate cost.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <select id="fiber-select" class="styled-select" aria-label="Select fiber type">
+          <option value="glass">Glass Fiber</option>
+          <option value="carbon">Carbon Fiber</option>
+          <option value="aramid">Aramid Fiber</option>
+        </select>
+        <div class="fiber-chip-row" id="fiber-chips">
+          <span class="chip chip-glass active" data-val="glass">Glass</span>
+          <span class="chip chip-carbon" data-val="carbon">Carbon</span>
+          <span class="chip chip-aramid" data-val="aramid">Aramid</span>
+        </div>
+      </div>
+
+      <!-- Matrix Type Card -->
+      <div class="card control-card" id="matrix-card">
+        <div class="card-header">
+          <span class="card-icon">🧪</span>
+          <span class="card-title">Matrix Type</span>
+          <div class="tooltip-wrapper">
+            <button class="info-btn" aria-label="Info about matrix types">?</button>
+            <div class="tooltip-box">
+              <strong>Matrix Types:</strong>
+              <ul>
+                <li><b>Thermosetting</b> - Irreversible cure; higher stiffness &amp; strength; brittle.</li>
+                <li><b>Thermoplastic</b> - Re-moldable; tougher &amp; recyclable; slightly lower strength.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <select id="matrix-select" class="styled-select" aria-label="Select matrix type">
+          <option value="thermoset">Thermosetting Polymer</option>
+          <option value="thermoplastic">Thermoplastic Polymer</option>
+        </select>
+        <div class="matrix-tag">
+          <span class="matrix-badge" id="matrix-badge">Thermoset</span>
+          <span class="matrix-desc" id="matrix-desc">Higher strength · Lower recyclability</span>
+        </div>
+      </div>
+
+      <!-- Volume Fraction Slider Card -->
+      <div class="card control-card control-card-wide" id="slider-card">
+        <div class="card-header">
+          <span class="card-icon">📊</span>
+          <span class="card-title">Fiber Volume Fraction</span>
+          <div class="tooltip-wrapper">
+            <button class="info-btn" aria-label="Info about volume fraction">?</button>
+            <div class="tooltip-box">
+              <strong>Fiber Volume Fraction (V<sub>f</sub>)</strong>: The percentage of the total composite volume occupied by fibers. Calculated via the <em>Rule of Mixtures</em>: P<sub>c</sub> = V<sub>f</sub>·P<sub>f</sub> + (1−V<sub>f</sub>)·P<sub>m</sub>.
+            </div>
+          </div>
+        </div>
+        <div class="slider-display-row">
+          <span class="slider-label-min">0%</span>
+          <div class="slider-track-wrap">
+            <input type="range" id="vf-slider" min="0" max="100" value="40" step="1" aria-label="Fiber volume fraction" />
+            <div class="slider-fill" id="slider-fill"></div>
+          </div>
+          <span class="slider-label-max">100%</span>
+          <div class="slider-value-badge" id="vf-display">40%</div>
+        </div>
+        <div class="slider-ticks">
+          <span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========== PROPERTY OUTPUT CARDS ========== -->
+    <section class="section-title-row" style="margin-top: 2rem;">
+      <h2 class="section-label">Computed Properties</h2>
+      <span class="rom-note">Rule of Mixtures · Real-time</span>
+    </section>
+
+    <div class="properties-grid">
+
+      <div class="card property-card property-strength" id="card-strength">
+        <div class="prop-header">
+          <div class="prop-icon strength-icon">💪</div>
+          <div>
+            <div class="prop-label">Tensile Strength</div>
+            <div class="prop-unit">MPa</div>
+          </div>
+          <div class="prop-sparkline-wrap">
+            <canvas id="sparkline-strength" width="80" height="36"></canvas>
+          </div>
+        </div>
+        <div class="prop-value-row">
+          <span class="prop-value" id="val-strength">—</span>
+          <span class="prop-delta" id="delta-strength"></span>
+        </div>
+        <div class="prop-bar-track">
+          <div class="prop-bar prop-bar-strength" id="bar-strength"></div>
+        </div>
+        <div class="prop-range-note">Typical range: 200 – 3500 MPa</div>
+      </div>
+
+      <div class="card property-card property-density" id="card-density">
+        <div class="prop-header">
+          <div class="prop-icon density-icon">⚖️</div>
+          <div>
+            <div class="prop-label">Density (Weight)</div>
+            <div class="prop-unit">g/cm³</div>
+          </div>
+          <div class="prop-sparkline-wrap">
+            <canvas id="sparkline-density" width="80" height="36"></canvas>
+          </div>
+        </div>
+        <div class="prop-value-row">
+          <span class="prop-value" id="val-density">—</span>
+          <span class="prop-delta" id="delta-density"></span>
+        </div>
+        <div class="prop-bar-track">
+          <div class="prop-bar prop-bar-density" id="bar-density"></div>
+        </div>
+        <div class="prop-range-note">Typical range: 1.2 – 2.6 g/cm³</div>
+      </div>
+
+      <div class="card property-card property-cost" id="card-cost">
+        <div class="prop-header">
+          <div class="prop-icon cost-icon">💰</div>
+          <div>
+            <div class="prop-label">Cost Index</div>
+            <div class="prop-unit">Relative (0–100)</div>
+          </div>
+          <div class="prop-sparkline-wrap">
+            <canvas id="sparkline-cost" width="80" height="36"></canvas>
+          </div>
+        </div>
+        <div class="prop-value-row">
+          <span class="prop-value" id="val-cost">—</span>
+          <span class="prop-delta" id="delta-cost"></span>
+        </div>
+        <div class="prop-bar-track">
+          <div class="prop-bar prop-bar-cost" id="bar-cost"></div>
+        </div>
+        <div class="prop-range-note">Typical range: 5 – 100 index</div>
+      </div>
+
+    </div>
+
+    <!-- ========== CHART SECTION ========== -->
+    <section class="section-title-row" style="margin-top: 2rem;">
+      <h2 class="section-label">Property vs. Fiber Volume Fraction</h2>
+      <div class="chart-toggle-btns" role="group" aria-label="Property selector">
+        <button class="chart-btn active" id="btn-all" data-prop="all">All</button>
+        <button class="chart-btn" id="btn-strength" data-prop="strength">Strength</button>
+        <button class="chart-btn" id="btn-density" data-prop="density">Density</button>
+        <button class="chart-btn" id="btn-cost" data-prop="cost">Cost</button>
+      </div>
+    </section>
+
+    <div class="card chart-card">
+      <canvas id="main-chart" aria-label="Property vs Fiber Volume Fraction chart" role="img"></canvas>
+    </div>
+
+    <!-- ========== MATERIAL SUMMARY ========== -->
+    <section class="section-title-row" style="margin-top: 2rem;">
+      <h2 class="section-label">Material Summary</h2>
+    </section>
+    <div class="card summary-card" id="summary-card">
+      <div class="summary-icon" id="summary-icon">🔬</div>
+      <div class="summary-text" id="summary-text">
+        Configure your composite above to generate a material summary.
+      </div>
+      <div class="summary-tags" id="summary-tags"></div>
+    </div>
+
+  </main>
+
+  <footer class="app-footer">
+    <p>Fiber-Reinforced Composite Simulator · Built by <strong>Nalin M</strong> · 2026</p>
+    <p class="footer-note">Values based on Rule of Mixtures with representative engineering data. For educational use.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
